@@ -1,0 +1,13 @@
+# Không đẩy dữ liệu nặng/trung gian lên repo code (xem DEPLOY.md về dữ liệu demo)
+runtime/raw/
+runtime/chroma/
+runtime/cache/
+runtime/dinov2-small/
+runtime/logs/
+runtime/logs-test/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.log
+runtime/user_reviews.sqlite3*

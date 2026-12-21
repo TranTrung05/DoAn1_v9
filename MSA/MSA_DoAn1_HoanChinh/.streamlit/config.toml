@@ -1,0 +1,11 @@
+[server]
+headless = true
+# Ảnh đính kèm tối đa 5 MB (v12): đủ cho ảnh chụp điện thoại, chặn tải lên
+# quá lớn làm chậm mọi phiên qua tunnel.
+maxUploadSize = 5
+# Nén websocket: lịch sử chat/thẻ sản phẩm nhẹ hơn khi nhiều người cùng vào.
+enableWebsocketCompression = true
+runOnSave = false
+
+[browser]
+gatherUsageStats = false

@@ -75,11 +75,49 @@ class ReviewQAStub:
                 "citations": [{"product_id": product_id, "field": "review", "chunk_id": str(revs[i].get("review_id"))}]}
 
 
+_USER_STORE = None
+
+
+def _user_store():
+    """Kho đánh giá người dùng viết (SQLite, v9) dùng chung API/giao diện.
+
+    Đọc tươi mỗi lượt nên đánh giá vừa viết qua giao diện cập nhật ngay vào
+    so sánh/hỏi đáp của API, không cần khởi động lại."""
+    global _USER_STORE
+    if _USER_STORE is None:
+        from msa.user_reviews import UserReviewStore
+        _USER_STORE = UserReviewStore()
+    return _USER_STORE
+
+
+def _merged_reviews(product_id, catalog_reviews):
+    from msa.user_reviews import merge_user_reviews
+    try:
+        user = _user_store().list_reviews(str(product_id))
+    except Exception:  # noqa: BLE001 - kho đánh giá lỗi không sập API
+        user = []
+    return merge_user_reviews(catalog_reviews or [], user)
+
+
 def _load_qa(catalog: pd.DataFrame, llm) -> tuple[QAProto, str]:
     """QA backend theo MSA_QA_BACKEND: 'rag' (mặc định – RAGPipeline của Chiến) | 'stub' (ReviewQAStub, cho test).
     Nếu dựng RAG lỗi (thiếu dữ liệu/model) thì hạ về stub và ghi lý do vào /health – không âm thầm."""
     if os.environ.get("MSA_QA_BACKEND", "rag") == "stub":
         return ReviewQAStub(catalog), "stub"
+    if os.environ.get("MSA_QA_BACKEND") == "chroma":
+        # Kiến trúc slide MSA: ChromaDB lưu vector đánh giá. Thiếu chromadb/dữ liệu → stub + ghi lý do.
+        try:
+            from msa.rag.chroma_store import ChromaReviewQA, ChromaReviewStore
+            store = ChromaReviewStore(persist_dir=os.environ.get("MSA_CHROMA_DIR") or None)
+            _expected = sum(1 for revs in catalog.reviews for r in (revs or []) if r.get("kind") != "reference_same_category")
+            if store.count() < _expected:
+                store.ingest_products(catalog.to_dict("records"))
+            return (ChromaReviewQA(
+                        store, gateway=llm,
+                        extra_reviews_provider=lambda pid: _user_store().list_reviews(str(pid))),
+                    f"chroma ({store.count()} đánh giá)")
+        except Exception as e:  # noqa: BLE001
+            return ReviewQAStub(catalog), f"stub (ChromaDB chưa sẵn sàng: {str(e)[:160]})"
     try:
         from msa.rag.pipeline import build_default_pipeline
         dense = os.environ.get("MSA_RAG_DENSE", "1") != "0"
@@ -111,14 +149,21 @@ class State:
         self.images_root = Path(images_root) if images_root else img_root
         self.qa_backend = "injected" if qa is not None else None
         self.visual_error: str | None = None
+        self.reference_stats: dict = {}
         self.sessions: dict[str, dict] = {}
         self.lock = threading.RLock()
 
     @property
     def catalog(self) -> pd.DataFrame:
         if self._catalog is None:
-            from msa.data.converters import read_catalog
-            self._catalog = read_catalog(self.catalog_path)
+            if os.environ.get("MSA_DEMO_MOCK") == "1":
+                # Demo theo slide khi chưa sinh dữ liệu thật: catalog mock ghi rõ nhãn demo_mock.
+                from msa.demo_data import demo_catalog
+                self._catalog = demo_catalog()
+            else:
+                from msa.real_data import load_full_catalog
+                # Catalog FPI + SP ViMRHP + đánh giá tham chiếu thật cùng loại (có nhãn nguồn).
+                self._catalog, self.reference_stats = load_full_catalog(self.catalog_path)
         return self._catalog
 
     @property
@@ -354,13 +399,12 @@ def create_app(state: State | None = None) -> FastAPI:
             for k_, v in pf.__dict__.items():
                 if getattr(f, k_) in (None, []) and v not in (None, []):
                     setattr(f, k_, v)
-        items = st.text.search(req.query, k=req.k, filters=f)
-        note = ""
-        if not items and (f.price_min is not None or f.price_max is not None) and st.catalog.price.isna().all():
-            note = " (Catalog hiện chưa có dữ liệu giá nên bộ lọc giá không trả được kết quả.)"
-        ans = f"Tìm thấy {len(items)} sản phẩm phù hợp." if items else "Không có sản phẩm nào khớp bộ lọc." + note
+        items, notes = st.text.search_with_notes(req.query, k=req.k, filters=f)
+        note = (" " + " ".join(notes)) if notes else ""
+        ans = (f"Tìm thấy {len(items)} sản phẩm phù hợp." + note) if items else \
+            "Không có sản phẩm nào khớp bộ lọc." + note
         body = _resp("search", confidence=items[0]["score"] if items else 0.0, answer=ans, items=items,
-                     extra={"applied_filters": f.active()})
+                     extra={"applied_filters": f.active(), "notes": notes})
         return finish("/search/text", t0, body)
 
     @app.post("/compare")
@@ -382,10 +426,64 @@ def create_app(state: State | None = None) -> FastAPI:
                  for p in table["columns"]]
         return finish("/compare", t0, _resp("compare", confidence=1.0, source=source, answer=ans, items=items, extra=extra))
 
+    @app.post("/compare/reviews")
+    def compare_reviews(req: CompareIn):
+        """So sánh đánh giá 2–5 sản phẩm: điểm tiêu chí, phù hợp nhất theo nhu cầu, tốt nhất tổng thể."""
+        t0 = time.perf_counter()
+        from msa.review_compare import compare_reviews as _compare_reviews
+        try:
+            catalog = st.catalog
+        except FileNotFoundError:
+            err = {"code": "catalog_unavailable",
+                   "message": "Chưa có dữ liệu sản phẩm để so sánh. Hãy sinh dữ liệu theo README "
+                              "hoặc chạy demo mock bằng MSA_DEMO_MOCK=1."}
+            return finish("/compare/reviews", t0, _resp("compare_reviews", answer=err["message"], error=err), 503)
+        idx = catalog.set_index("product_id", drop=False)
+        ids = list(dict.fromkeys(req.product_ids or []))
+        missing = [i for i in ids if i not in idx.index]
+        if missing:
+            err = {"code": "not_found", "message": f"Không tìm thấy sản phẩm: {', '.join(missing)}."}
+            return finish("/compare/reviews", t0, _resp("compare_reviews", answer=err["message"], error=err), 400)
+        products = [{"product_id": i, "title": idx.loc[i].title,
+                     "reviews": _merged_reviews(i, idx.loc[i].reviews or [])}
+                    for i in ids]
+        try:
+            result = _compare_reviews(products, needs=req.needs,
+                                      gateway=st.gateway if req.use_llm else None)
+        except ValueError as e:
+            err = {"code": "bad_count", "message": str(e)}
+            return finish("/compare/reviews", t0, _resp("compare_reviews", answer=err["message"], error=err), 400)
+        citations = [{"product_id": p["product_id"], "field": "review", "chunk_id": ev["review_id"]}
+                     for p in result["products"] for asp in p["aspects"].values() for ev in asp["evidence"]]
+        items = [{"product_id": p["product_id"], "title": p["title"],
+                  "adjusted_score": p["adjusted_score"], "fit_score": p["fit_score"],
+                  "n_reviews": p["n_reviews"], "confidence": p["confidence"]}
+                 for p in result["products"]]
+        body = _resp("compare_reviews", confidence=1.0, source=result["source"],
+                     answer=result["conclusion"], items=items, citations=citations,
+                     extra={"review_compare": result})
+        return finish("/compare/reviews", t0, body)
+
     @app.post("/qa")
     def qa(req: QAIn):
         t0 = time.perf_counter()
-        r = st.qa.answer(req.question, req.product_id)
+        r = None
+        if req.product_id:
+            _row = st.catalog[st.catalog.product_id == req.product_id]
+            if not _row.empty:
+                _revs = _merged_reviews(req.product_id, _row.iloc[0].reviews or [])
+                _public = [x for x in _revs
+                           if x.get("kind") not in ("reference_same_category", "user")]
+                if _revs and not _public:
+                    # Chưa có đánh giá thật nguồn công khai trong ChromaDB:
+                    # trả lời trực tiếp trên đánh giá người dùng viết + tham chiếu.
+                    from msa.reference_reviews import answer_from_reviews
+                    r = answer_from_reviews(
+                        req.question,
+                        {"product_id": req.product_id,
+                         "title": _row.iloc[0].title, "reviews": _revs})
+        if r is None:
+            r = st.qa.answer(req.question, req.product_id)
         extra = {"refused": r.get("refused", False)}
         if r.get("llm_error"):
             extra["llm_error"] = r["llm_error"]

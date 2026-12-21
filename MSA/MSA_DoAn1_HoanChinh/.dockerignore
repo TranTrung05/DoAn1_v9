@@ -1,0 +1,11 @@
+runtime/raw/
+runtime/chroma/
+runtime/cache/
+runtime/dinov2-small/
+runtime/logs/
+runtime/logs-test/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.git/

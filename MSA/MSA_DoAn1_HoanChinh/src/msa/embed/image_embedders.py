@@ -43,7 +43,9 @@ REGISTRY: dict[str, dict] = {
                         std=CLIP_STD, text=True, display="FashionCLIP (patrickjohncyh/fashion-clip)"),
     "marqo_fashionsiglip": dict(backend="open_clip", arch="hf-hub:Marqo/marqo-fashionSigLIP", pretrained=None,
                                 size=224, mean=HALF, std=HALF, text=True, display="Marqo-FashionSigLIP"),
-    "dinov2_s": dict(backend="hf_dinov2", model_id="facebook/dinov2-small", size=224, mean=IMAGENET_MEAN,
+    # MSA_DINOV2_PATH: thư mục model local (config.json + pytorch_model.bin) để chạy offline;
+    # không đặt thì tải facebook/dinov2-small từ HuggingFace như cũ.
+    "dinov2_s": dict(backend="hf_dinov2", model_id=os.environ.get("MSA_DINOV2_PATH", "facebook/dinov2-small"), size=224, mean=IMAGENET_MEAN,
                      std=IMAGENET_STD, text=False, display="DINOv2 ViT-S/14 (CLS token)"),
 }
 

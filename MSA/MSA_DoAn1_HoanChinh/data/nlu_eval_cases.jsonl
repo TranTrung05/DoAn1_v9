@@ -1,0 +1,168 @@
+{"text": "tôi muốn chọn mẫu áo trắng có cổ", "intent": "search", "context": false, "slots": {"product_type": "clothing", "colors": ["trắng"], "styles": ["có cổ"]}}
+{"text": "mình muốn mua áo trắng có cổ", "intent": "search", "context": false, "slots": {}}
+{"text": "cho mình xem mẫu áo sơ mi trắng", "intent": "search", "context": false, "slots": {}}
+{"text": "tìm giúp mình đôi giày đen", "intent": "search", "context": false, "slots": {"product_type": "footwear", "colors": ["đen"]}}
+{"text": "có mẫu váy hoa nào không", "intent": "search", "context": false, "slots": {"product_type": "clothing", "styles": ["hoa"]}}
+{"text": "toi muon chon mau ao trang co co", "intent": "search", "context": false, "slots": {}}
+{"text": "ao thun trang nu", "intent": "search", "context": false, "slots": {}}
+{"text": "giày sneaker đen đi bộ", "intent": "search", "context": false, "slots": {}}
+{"text": "shop ơi có túi xách nâu không ạ", "intent": "search", "context": false, "slots": {}}
+{"text": "em muốn tìm áo khoác đen", "intent": "search", "context": false, "slots": {}}
+{"text": "áo trắng cổ tròn tay dài", "intent": "search", "context": false, "slots": {"product_type": "clothing", "colors": ["trắng"], "styles": ["cổ tròn", "tay dài"]}}
+{"text": "quần jean xanh nam", "intent": "search", "context": false, "slots": {"product_type": "clothing", "gender": "Men"}}
+{"text": "mu luoi trai den", "intent": "search", "context": false, "slots": {}}
+{"text": "mũ lưỡi trai màu navy", "intent": "search", "context": false, "slots": {}}
+{"text": "dép quai hậu nữ", "intent": "search", "context": false, "slots": {}}
+{"text": "giày chạy bộ êm chân", "intent": "search", "context": false, "slots": {}}
+{"text": "váy hoa mùa hè", "intent": "search", "context": false, "slots": {}}
+{"text": "túi đeo chéo nhỏ", "intent": "search", "context": false, "slots": {}}
+{"text": "áo polo trắng nam", "intent": "search", "context": false, "slots": {}}
+{"text": "kính râm đen", "intent": "search", "context": false, "slots": {}}
+{"text": "balo đi học màu xám", "intent": "search", "context": false, "slots": {}}
+{"text": "áo hoodie hồng nữ", "intent": "search", "context": false, "slots": {}}
+{"text": "giày cao gót đỏ", "intent": "search", "context": false, "slots": {}}
+{"text": "quần short trắng", "intent": "search", "context": false, "slots": {}}
+{"text": "đầm hoa dự tiệc", "intent": "search", "context": false, "slots": {}}
+{"text": "áo thun dưới 500k", "intent": "search", "context": false, "slots": {"product_type": "clothing", "price_max": 500000}}
+{"text": "giày đen dưới 1 triệu", "intent": "search", "context": false, "slots": {}}
+{"text": "cần một đôi giày đi làm", "intent": "search", "context": false, "slots": {}}
+{"text": "muốn xem áo khoác mùa đông", "intent": "search", "context": false, "slots": {}}
+{"text": "có bán nón kết không shop", "intent": "search", "context": false, "slots": {}}
+{"text": "giayy den", "intent": "search", "context": false, "slots": {}}
+{"text": "aoo trang co co", "intent": "search", "context": false, "slots": {}}
+{"text": "vayy hoa mua he", "intent": "search", "context": false, "slots": {}}
+{"text": "sneker trang", "intent": "search", "context": false, "slots": {}}
+{"text": "tui xach nau", "intent": "search", "context": false, "slots": {}}
+{"text": "mik muon mua ao trang", "intent": "search", "context": false, "slots": {}}
+{"text": "ko biet chon gi, xem giay den di", "intent": "search", "context": false, "slots": {}}
+{"text": "áo trắng thêu rồng", "intent": "search", "context": false, "slots": {}}
+{"text": "giày vải xám nhẹ", "intent": "search", "context": false, "slots": {}}
+{"text": "mẫu áo sơ mi kẻ sọc", "intent": "search", "context": false, "slots": {}}
+{"text": "cái đầu tiên chất lượng thế nào?", "intent": "qa", "context": true, "slots": {}}
+{"text": "cái thứ 2 có bền không?", "intent": "qa", "context": true, "slots": {"context_ref": "cai thu 2"}}
+{"text": "nó đi bộ có êm chân không?", "intent": "qa", "context": true, "slots": {}}
+{"text": "đôi này dùng lâu có hỏng không?", "intent": "qa", "context": true, "slots": {}}
+{"text": "người mua đánh giá sao về cái này?", "intent": "qa", "context": true, "slots": {}}
+{"text": "cai dau tien ben khong", "intent": "qa", "context": true, "slots": {}}
+{"text": "no co thoai mai khong", "intent": "qa", "context": true, "slots": {}}
+{"text": "chất lượng đôi giày này thế nào?", "intent": "qa", "context": true, "slots": {}}
+{"text": "áo này mặc có nóng không, đánh giá thế nào?", "intent": "qa", "context": true, "slots": {}}
+{"text": "size này có vừa chân không?", "intent": "qa", "context": true, "slots": {}}
+{"text": "giày sneaker đen chất lượng thế nào?", "intent": "qa", "context": false, "slots": {}}
+{"text": "áo thun trắng nữ có bền không?", "intent": "qa", "context": false, "slots": {}}
+{"text": "túi xách da đánh giá thế nào?", "intent": "qa", "context": false, "slots": {}}
+{"text": "mũ lưỡi trai đội có thoải mái không?", "intent": "qa", "context": false, "slots": {}}
+{"text": "váy hoa chất liệu ra sao, người dùng nhận xét gì?", "intent": "qa", "context": false, "slots": {}}
+{"text": "giay chay bo co em chan khong", "intent": "qa", "context": false, "slots": {}}
+{"text": "áo khoác đen có ấm không, review thế nào?", "intent": "qa", "context": false, "slots": {}}
+{"text": "quần jean nam mặc có bền không?", "intent": "qa", "context": false, "slots": {}}
+{"text": "dép sandal đi có đau chân không?", "intent": "qa", "context": false, "slots": {}}
+{"text": "kính râm đeo có mỏi mắt không, đánh giá sao?", "intent": "qa", "context": false, "slots": {}}
+{"text": "so sánh 3 cái đầu giúp mình", "intent": "compare", "context": true, "slots": {}}
+{"text": "cái nào tốt nhất trong mấy cái này?", "intent": "compare", "context": true, "slots": {}}
+{"text": "hai cái này cái nào bền hơn, so sánh đi", "intent": "compare", "context": true, "slots": {}}
+{"text": "so sanh 2 cai dau", "intent": "compare", "context": true, "slots": {}}
+{"text": "giày đi bộ nhiều, êm chân, bền thì cái nào tốt nhất?", "intent": "compare", "context": false, "slots": {"product_type": "footwear", "needs": ["đi bộ nhiều", "êm chân", "bền"]}}
+{"text": "áo thun trắng nữ cái nào đáng mua nhất?", "intent": "compare", "context": false, "slots": {}}
+{"text": "nên mua đôi giày nào cho chạy bộ?", "intent": "compare", "context": false, "slots": {}}
+{"text": "túi xách nào phù hợp đi làm nhất?", "intent": "compare", "context": false, "slots": {}}
+{"text": "so sánh giày sneaker đen và trắng", "intent": "compare", "context": false, "slots": {}}
+{"text": "mũ nào tốt nhất cho mùa hè?", "intent": "compare", "context": false, "slots": {}}
+{"text": "chon giup minh doi giay tot nhat di bo", "intent": "compare", "context": false, "slots": {}}
+{"text": "váy hoa nào đẹp nhất dự tiệc?", "intent": "compare", "context": false, "slots": {}}
+{"text": "áo khoác nào ấm nhất mùa đông?", "intent": "compare", "context": false, "slots": {}}
+{"text": "quần jean nam cái nào bền nhất?", "intent": "compare", "context": false, "slots": {}}
+{"text": "gợi ý mẫu giày phù hợp nhất cho đi học", "intent": "compare", "context": false, "slots": {}}
+{"text": "dep nao em chan nhat", "intent": "compare", "context": false, "slots": {}}
+{"text": "balo nào đáng mua nhất?", "intent": "compare", "context": false, "slots": {}}
+{"text": "kính râm nào tốt nhất?", "intent": "compare", "context": false, "slots": {}}
+{"text": "so sánh áo polo và áo thun", "intent": "compare", "context": false, "slots": {}}
+{"text": "giày nào rẻ nhất mà vẫn bền?", "intent": "compare", "context": false, "slots": {}}
+{"text": "thời tiết hôm nay thế nào?", "intent": "ood", "context": false, "slots": {}}
+{"text": "giá cổ phiếu hôm nay bao nhiêu?", "intent": "ood", "context": false, "slots": {}}
+{"text": "giá vàng hôm nay sao?", "intent": "ood", "context": false, "slots": {}}
+{"text": "cách nấu phở bò ngon", "intent": "ood", "context": false, "slots": {}}
+{"text": "lập trình python thế nào?", "intent": "ood", "context": false, "slots": {}}
+{"text": "tỷ số bóng đá tối qua?", "intent": "ood", "context": false, "slots": {}}
+{"text": "điện thoại iphone giá bao nhiêu?", "intent": "out_of_catalog", "context": false, "slots": {}}
+{"text": "vé máy bay đi đà nẵng", "intent": "ood", "context": false, "slots": {}}
+{"text": "khách sạn ở hà nội", "intent": "ood", "context": false, "slots": {}}
+{"text": "bài hát này của ca sĩ nào?", "intent": "ood", "context": false, "slots": {}}
+{"text": "thuốc đau đầu uống gì?", "intent": "ood", "context": false, "slots": {}}
+{"text": "xe máy nào tốt?", "intent": "out_of_catalog", "context": false, "slots": {}}
+{"text": "laptop gaming giá rẻ", "intent": "out_of_catalog", "context": false, "slots": {}}
+{"text": "tử vi hôm nay", "intent": "ood", "context": false, "slots": {}}
+{"text": "phương trình bậc hai giải sao?", "intent": "ood", "context": false, "slots": {}}
+{"text": "cái này", "intent": "clarify", "context": false, "slots": {}}
+{"text": "cái kia", "intent": "clarify", "context": false, "slots": {}}
+{"text": "thế này", "intent": "clarify", "context": false, "slots": {}}
+{"text": "sao", "intent": "clarify", "context": false, "slots": {}}
+{"text": "ừ", "intent": "clarify", "context": false, "slots": {}}
+{"text": "ok", "intent": "clarify", "context": false, "slots": {}}
+{"text": "vậy à", "intent": "clarify", "context": false, "slots": {}}
+{"text": "rồi sao nữa", "intent": "clarify", "context": false, "slots": {}}
+{"text": "hả", "intent": "clarify", "context": false, "slots": {}}
+{"text": "cái đó thì sao", "intent": "clarify", "context": false, "slots": {}}
+{"text": "xin chào", "intent": "chitchat", "context": false, "slots": {}}
+{"text": "chào shop", "intent": "chitchat", "context": false, "slots": {}}
+{"text": "hello", "intent": "chitchat", "context": false, "slots": {}}
+{"text": "bạn là ai?", "intent": "about", "context": false, "slots": {}}
+{"text": "bạn làm được gì?", "intent": "info", "context": false, "slots": {}}
+{"text": "cảm ơn bạn", "intent": "chitchat", "context": false, "slots": {}}
+{"text": "tạm biệt nhé", "intent": "chitchat", "context": false, "slots": {}}
+{"text": "alo shop ơi", "intent": "chitchat", "context": false, "slots": {}}
+{"text": "tìm sản phẩm giống ảnh này", "intent": "visual", "context": false, "slots": {}}
+{"text": "mẫu trong ảnh này có bán không", "intent": "visual", "context": false, "slots": {}}
+{"text": "tim bang anh duoc khong", "intent": "visual", "context": false, "slots": {}}
+{"text": "như ảnh này nè shop", "intent": "visual", "context": false, "slots": {}}
+{"text": "giống ảnh mình gửi nhé", "intent": "visual", "context": false, "slots": {}}
+{"text": "áo này có size M không?", "intent": "qa", "context": true, "slots": {}}
+{"text": "đôi trắng kia thì sao?", "intent": "qa", "context": true, "slots": {}}
+{"text": "lấy cái rẻ hơn đi", "intent": "compare", "context": true, "slots": {}}
+{"text": "không thích màu này, xem màu khác", "intent": "search", "context": true, "slots": {}}
+{"text": "giày cho bố đi bộ buổi sáng", "intent": "search", "context": false, "slots": {}}
+{"text": "tặng bạn gái một chiếc váy hoa", "intent": "search", "context": false, "slots": {}}
+{"text": "bao nhiêu tiền đôi này?", "intent": "qa", "context": true, "slots": {}}
+{"text": "ship về Hà Nội mấy ngày?", "intent": "ood", "context": false, "slots": {}}
+{"text": "mặc đi đám cưới thì chọn gì?", "intent": "compare", "context": false, "slots": {}}
+{"text": "trời lạnh mặc gì ấm?", "intent": "search", "context": false, "slots": {}}
+{"text": "còn màu đen không shop?", "intent": "search", "context": true, "slots": {}}
+{"text": "đổi sang cái thứ ba", "intent": "qa", "context": true, "slots": {}}
+{"text": "hàng có sẵn không?", "intent": "clarify", "context": true, "slots": {}}
+{"text": "giảm giá không shop ơi", "intent": "qa", "context": true, "slots": {}}
+{"text": "Tôi muốn tìm áo len màu đỏ", "intent": "search", "context": false, "slots": {"product_type": "clothing", "subtype": "len", "colors": ["đỏ"]}}
+{"text": "ao len mau do", "intent": "search", "context": false, "slots": {"subtype": "len", "colors": ["đỏ"]}}
+{"text": "áo khoác đen nam", "intent": "search", "context": false, "slots": {"subtype": "khoác", "colors": ["đen"]}}
+{"text": "quần jean xanh nữ", "intent": "search", "context": false, "slots": {"subtype": "jean", "colors": ["xanh"]}}
+{"text": "áo hoodie màu xám", "intent": "search", "context": false, "slots": {"subtype": "hoodie", "colors": ["xám"]}}
+{"text": "áo len tím", "intent": "search", "context": false, "slots": {"subtype": "len", "colors": ["tím"]}}
+{"text": "tìm áo thun dài tay có cổ", "intent": "search", "context": false, "slots": {"subtype": "thun", "attributes": {"sleeve": "tay dài", "neckline": "có cổ"}}}
+{"text": "ao thun dai tay co co", "intent": "search", "context": false, "slots": {"attributes": {"sleeve": "tay dài", "neckline": "có cổ"}}}
+{"text": "áo thun ngắn tay", "intent": "search", "context": false, "slots": {"attributes": {"sleeve": "tay ngắn"}}}
+{"text": "áo khoác có mũ", "intent": "search", "context": false, "slots": {"subtype": "khoác", "attributes": {"hood": "có mũ"}}}
+{"text": "áo hoodie không mũ", "intent": "search", "context": false, "slots": {"attributes": {"hood": "không mũ"}}}
+{"text": "quần dài nam", "intent": "search", "context": false, "slots": {"attributes": {"length": "dáng dài"}}}
+{"text": "váy ngắn", "intent": "search", "context": false, "slots": {"attributes": {"length": "dáng ngắn"}}}
+{"text": "áo thun cổ tròn", "intent": "search", "context": false, "slots": {"attributes": {"neckline": "cổ tròn"}}}
+{"text": "có kính cận k", "intent": "out_of_catalog", "context": false, "slots": {}}
+{"text": "ai là người làm ra m", "intent": "about", "context": false, "slots": {}}
+{"text": "bạn bán những sp gì", "intent": "info", "context": false, "slots": {}}
+{"text": "tôi muốn mua sản phẩm chăm sóc da", "intent": "out_of_catalog", "context": false, "slots": {}}
+{"text": "mỹ phẩm dưỡng da có ko", "intent": "out_of_catalog", "context": false, "slots": {}}
+{"text": "kem chống nắng dc ko shop", "intent": "out_of_catalog", "context": false, "slots": {}}
+{"text": "shop bán gì vậy", "intent": "info", "context": false, "slots": {}}
+{"text": "có những loại nào", "intent": "info", "context": false, "slots": {}}
+{"text": "giá thế nào", "intent": "info", "context": false, "slots": {}}
+{"text": "cách dùng sao", "intent": "info", "context": false, "slots": {}}
+{"text": "bạn là ai", "intent": "about", "context": false, "slots": {}}
+{"text": "thắt lưng da nam", "intent": "search", "context": false, "slots": {}}
+{"text": "túi da nữ", "intent": "search", "context": false, "slots": {}}
+{"text": "có kính râm ko", "intent": "search", "context": false, "slots": {}}
+{"text": "thế còn trang sức thì sao", "intent": "search", "context": true, "slots": {"subtype": "trang sức", "colors": []}}
+{"text": "trang suc thi sao", "intent": "search", "context": true, "slots": {"subtype": "trang sức"}}
+{"text": "thế còn đồng hồ thì sao", "intent": "out_of_catalog", "context": true, "slots": {}}
+{"text": "còn đồng hồ không", "intent": "out_of_catalog", "context": true, "slots": {}}
+{"text": "áo trắng", "intent": "search", "context": false, "slots": {"colors": ["trắng"]}}
+{"text": "thế còn áo len thì sao", "intent": "search", "context": true, "slots": {"subtype": "len"}}
+{"text": "đồ gia dụng có không", "intent": "out_of_catalog", "context": false, "slots": {}}
+{"text": "điện thoại thì sao", "intent": "out_of_catalog", "context": true, "slots": {}}

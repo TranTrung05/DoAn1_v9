@@ -208,7 +208,9 @@ class LLMGateway:
         self.semantic_cache = semantic_cache
         lp = log_path if log_path is not None else os.path.join(env.get("MSA_LOG_DIR", "logs"), "llm_calls.jsonl")
         self.log_path = lp or None
-        self.client = httpx.Client(timeout=self.timeout, transport=transport)
+        # trust_env=False: không đọc proxy từ môi trường (NO_PROXY chứa IPv6
+        # dạng [::1] làm httpx ném InvalidURL khi khởi tạo client).
+        self.client = httpx.Client(timeout=self.timeout, transport=transport, trust_env=False)
         self.stats = GatewayStats()
 
     # ---------------- tiện ích ----------------

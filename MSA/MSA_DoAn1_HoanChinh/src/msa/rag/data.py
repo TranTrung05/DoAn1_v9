@@ -6,7 +6,9 @@ import os
 import json
 from pathlib import Path
 
-VIMRHP_PATH = Path((os.environ.get("MSA_SHARED_DATA", "/home/claude/work/shared_data") + "/vimrhp_fashion_products.jsonl"))
+from ..paths import shared_data
+
+VIMRHP_PATH = shared_data() / "vimrhp_fashion_products.jsonl"
 # nhóm con ViMRHP → product_type theo schema 5.1 (DongHo ngoài phạm vi)
 SUB2TYPE = {"ThoiTrangNu": "clothing", "ThoiTrangNam": "clothing", "GiayDepNu": "footwear",
             "GiayDepNam": "footwear", "PhuKienNu": "accessory"}

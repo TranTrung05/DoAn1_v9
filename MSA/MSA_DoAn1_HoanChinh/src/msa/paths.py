@@ -26,7 +26,7 @@ def env_path(var: str, default: str | os.PathLike) -> Path:
 
 def shared_data() -> Path:
     """Thư mục dữ liệu dùng chung (catalog_fpi.parquet, fpi_images/, vimrhp_fashion_products.jsonl)."""
-    return env_path("MSA_SHARED_DATA", "/home/claude/work/shared_data")
+    return env_path("MSA_SHARED_DATA", PROJECT_ROOT / "runtime" / "shared_data")
 
 
 # ---- tài nguyên theo thành viên phụ trách

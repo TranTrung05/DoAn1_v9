@@ -1,0 +1,21 @@
+{
+ "model": "dinov2_s",
+ "n_items": 4593,
+ "dim": 384,
+ "index": "IndexFlatIP",
+ "tau_v": 0.5923,
+ "gate_tau": 0.0,
+ "catalog": "/home/hatch/workspace/ai-do-an-1-review/AI_Do_an_1/MSA/MSA_DoAn1_HoanChinh/04_Khoa/../runtime/shared_data/catalog_fpi.parquet",
+ "data_version": "shared_data v1 (prep_shared_data.py seed 42)",
+ "seed": 42,
+ "embedder_load_s": 14.63,
+ "embed_s": 1261.44,
+ "embed_from_cache": false,
+ "index_write_s": 0.441,
+ "build_total_s": 1276.5,
+ "index_file_mb": 7.05,
+ "query_e2e_ms_median": 229.64,
+ "query_e2e_ms_p95": 296.94,
+ "search_only_ms_median": 2.2185,
+ "n_latency_measurements": 90
+}

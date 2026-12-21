@@ -34,7 +34,34 @@ TYPE_PROMPTS = {
                   "a photo of sunglasses", "a photo of a wallet", "a photo of a clutch"],
 }
 NO_MATCH_MSG = ("Mình chưa thấy sản phẩm nào đủ giống ảnh bạn gửi trong cửa hàng. "
-                "Bạn có thể mô tả bằng chữ (loại sản phẩm, màu, kiểu dáng, khoảng giá) để mình tìm giúp nhé?")
+                "Bạn có thể mô tả bằng chữ (loại sản phẩm, màu, kiểu dáng) để mình tìm giúp nhé? "
+                "Catalog hiện chưa có dữ liệu giá/size.")
+BLANK_MSG = ("Ảnh bạn gửi gần như trống/trắng trơn nên không tìm được sản phẩm. "
+             "Bạn gửi ảnh chụp rõ sản phẩm giúp mình nhé.")
+NOISE_MSG = ("Ảnh bạn gửi giống nhiễu/hoa văn ngẫu nhiên, chưa thấy sản phẩm rõ ràng. "
+             "Bạn gửi ảnh chụp rõ sản phẩm giúp mình nhé.")
+
+
+def image_quality_issue(image) -> str | None:
+    """Phát hiện ảnh trắng trơn/gần đơn sắc và ảnh nhiễu ngẫu nhiên trước khi tìm.
+
+    Ảnh trắng từng đạt điểm giống 0,666 (trên τ_v) nên chỉ ngưỡng điểm là chưa đủ.
+    Ảnh nhiễu: biến thiên điểm-ảnh kề rất cao so với độ lệch chuẩn toàn ảnh.
+    Trả thông điệp tiếng Việt hoặc None nếu ảnh dùng được."""
+    try:
+        from PIL import Image
+        if isinstance(image, (str, Path)):
+            image = Image.open(image)
+        g = np.asarray(image.convert("L").resize((128, 128)), dtype=float)
+    except Exception:  # noqa: BLE001 - không đọc được thì để tầng trên báo lỗi file
+        return None
+    std = float(g.std())
+    if std < 8.0:
+        return BLANK_MSG
+    diff = float(np.abs(np.diff(g, axis=1)).mean() + np.abs(np.diff(g, axis=0)).mean()) / 2.0
+    if std > 15.0 and diff / max(std, 1e-9) > 0.6:  # nhiễu đo được ~1,05; ảnh SP <=0,13
+        return NOISE_MSG
+    return None
 
 
 def _faiss():
@@ -122,8 +149,18 @@ class VisualSearcher:
         return TYPES[j], float(p[j])
 
     def query(self, image: ImageLike, k: int = 10, use_gate: bool = True, product_type: str | None = None) -> dict:
-        """Giao diện cho Agent: trả về dict theo hợp đồng response (route=visual)."""
+        """Giao diện cho Agent: trả về dict theo hợp đồng response (route=visual).
+
+        Áp ngưỡng τ_v: top-1 dưới ngưỡng -> no_match, không báo "tìm thấy" bừa.
+        Ảnh trắng/nhiễu bị chặn trước khi nhúng. Cổng phân loại nhóm hàng chỉ bật
+        khi use_gate=True (đo 16/12: bật cổng làm top-1 tụt 70,0% -> 63,3% nên
+        giao diện demo gọi use_gate=False)."""
         t0 = time.perf_counter()
+        issue = image_quality_issue(image)
+        if issue:
+            return {"route": "visual", "confidence": 0.0, "source": "internal",
+                    "answer": issue, "items": [], "no_match": True, "type_gate": None,
+                    "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
         q = self.embed_query(image)
         gate = None
         if product_type is None and use_gate:
