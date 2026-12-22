@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..textnorm import normalize as _vn_normalize
+from ..textnorm import strip_accents
 
 import numpy as np
 import pandas as pd
@@ -420,16 +421,45 @@ def parse_filters_vi(query: str) -> Filters:
     elif re.search(r"(?<!\w)nam(?!\w)", q) and not re.search(r"(?<!\w)nu(?!\w)", q):
         f.gender = "Men"
 
-    def money(num: str, unit: str | None) -> float:
-        v = float(num.replace(",", ".").replace(".", "")) if unit is None else float(num.replace(",", "."))
-        return v * {"k": 1e3, "nghin": 1e3, "ngan": 1e3, "tr": 1e6, "trieu": 1e6}.get(unit or "", 1)
-    m = re.search(r"(duoi|toi da|khong qua)\s*([\d.,]+)\s*(k|nghin|ngan|tr|trieu)?", q)
-    if m:
-        f.price_max = money(m.group(2), m.group(3))
-    m = re.search(r"(tren|tu|it nhat)\s*([\d.,]+)\s*(k|nghin|ngan|tr|trieu)?", q)
-    if m:
-        f.price_min = money(m.group(2), m.group(3))
+    # Giá đọc từ câu GỐC: _n() tách "1,5tr" thành "1 5 trieu" nên mất số thập phân.
+    f.price_min, f.price_max = parse_price_vi(query)
     return f
+
+
+_PRICE_UNIT = {"k": 1e3, "nghin": 1e3, "ngan": 1e3, "tr": 1e6, "trieu": 1e6, "cu": 1e6}
+_PRICE_NUM = r"(\d+(?:[.,]\d+)*)"
+_PRICE_TAIL = r"(?:\s*(trieu|nghin|ngan|tr|cu|k)(?![a-z])(\d{1,3}(?!\d))?)?"
+
+
+def _price_value(num: str, unit: str | None, tail: str | None) -> float:
+    """'1,5'+'tr' -> 1,5 triệu; '1.500.000' -> 1.500.000; '2'+'tr'+'5' -> 2,5 triệu."""
+    if re.fullmatch(r"\d{1,3}(?:([.,])\d{3})(?:\1\d{3})*", num) and (unit is None or len(num) > 5):
+        v = float(re.sub(r"[.,]", "", num))          # dấu phân cách hàng nghìn
+    elif re.fullmatch(r"\d+(?:[.,]\d+)?", num):
+        v = float(num.replace(",", "."))             # dấu thập phân
+    else:
+        v = float(re.sub(r"[.,]", "", num))
+    if tail and unit:
+        v += int(tail) / 10 ** len(tail)
+    return v * _PRICE_UNIT.get(unit or "", 1)
+
+
+def parse_price_vi(text: str) -> tuple[float | None, float | None]:
+    """Trích (giá tối thiểu, giá tối đa) từ câu tiếng Việt, giữ nguyên dấu . và ,.
+
+    Hiểu: 'dưới 500k', 'từ 1,5tr', 'trên 1.5 triệu', 'dưới 1.500.000đ', 'tối đa 2tr5',
+    'không quá 2 củ'; câu đã chuẩn hoá ('duoi 500 nghin') cũng đọc được.
+    """
+    s = strip_accents((text or "").lower())
+    s = re.sub(r"\s+", " ", s)
+    lo = hi = None
+    m = re.search(rf"(?<![a-z])(duoi|toi da|khong qua)\s*{_PRICE_NUM}{_PRICE_TAIL}", s)
+    if m:
+        hi = _price_value(m.group(2), m.group(3), m.group(4))
+    m = re.search(rf"(?<![a-z])(tren|tu|it nhat)\s*{_PRICE_NUM}{_PRICE_TAIL}", s)
+    if m:
+        lo = _price_value(m.group(2), m.group(3), m.group(4))
+    return lo, hi
 
 
 def doc_text(r) -> str:

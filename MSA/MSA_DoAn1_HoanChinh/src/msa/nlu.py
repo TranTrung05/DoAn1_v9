@@ -35,7 +35,7 @@ from dataclasses import dataclass, field
 
 from msa.api.text_search import (
     ATTRIBUTE_LABELS, _STYLE_SOFT, clean_search_query, parse_attributes,
-    parse_filters_vi,
+    parse_filters_vi, parse_price_vi,
 )
 from msa.textnorm import normalize
 
@@ -320,9 +320,14 @@ def _correct_typos(norm: str) -> tuple[str, list[str]]:
     return " ".join(out), fixes
 
 
-def extract_slots(norm: str) -> Slots:
-    """Trích khe thông tin từ câu đã chuẩn hoá (không dấu)."""
+def extract_slots(norm: str, raw: str | None = None) -> Slots:
+    """Trích khe thông tin từ câu đã chuẩn hoá (không dấu).
+
+    raw: câu gốc của khách (nếu có) để đọc giá – câu chuẩn hoá đã tách
+    "1,5tr" thành "1 5 trieu" nên mất phần thập phân."""
     f = parse_filters_vi(norm)
+    if raw:
+        f.price_min, f.price_max = parse_price_vi(raw)
     # v15: cụm ghép nhận diện NGUYÊN CỤM trước khi trích màu/loại — bỏ dấu
     # không được biến từ ghép thành màu ("trang sức"→trắng, "đồ chơi"→đỏ).
     masked = norm
@@ -419,7 +424,7 @@ def analyze(text: str, session: dict | None = None,
     session = session or {}
     norm = normalize(text or "")
     corrected, fixes = _correct_typos(norm)
-    slots = extract_slots(corrected)
+    slots = extract_slots(corrected, raw=text)
     scores = {i: 0.0 for i in INTENTS}
     signals: list[str] = []
     if fixes:
