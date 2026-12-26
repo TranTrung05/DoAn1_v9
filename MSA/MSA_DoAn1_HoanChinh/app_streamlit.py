@@ -34,9 +34,33 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
 import streamlit as st  # noqa: E402
 
-st.set_page_config(page_title="MSA – Trợ lý mua sắm đa phương thức", layout="wide")
-st.title("MSA – Trợ lý mua sắm đa phương thức")
-st.caption("Tìm bằng ảnh · Hỏi bằng tiếng Việt · Trả lời có căn cứ · So sánh đánh giá chọn sản phẩm tốt nhất")
+st.set_page_config(page_title="MSA – Trợ lý mua sắm đa phương thức", layout="wide",
+                   page_icon=":material/checkroom:")
+from msa import ui_theme  # noqa: E402
+
+st.html(ui_theme.CSS)
+
+
+def _load_gemini_env() -> None:
+    """Đọc riêng các biến GEMINI_* từ MSA_ENV_FILE (mặc định .env cạnh file này).
+    Không in giá trị, không ghi đè biến đã đặt, bỏ cặp <...> bao ngoài giá trị."""
+    if os.environ.get("MSA_LLM_MOCK") == "1":
+        return
+    path = Path(os.environ.get("MSA_ENV_FILE") or Path(__file__).resolve().parent / ".env")
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        key, sep, value = line.strip().partition("=")
+        value = value.strip().strip("\"'")
+        if value.startswith("<") and value.endswith(">"):
+            value = value[1:-1].strip()
+        if sep and key.strip().startswith("GEMINI_") and value:
+            os.environ.setdefault(key.strip(), value)
+
+
+_load_gemini_env()
+if st.query_params.get("ui") == "tabs":
+    st.title("MSA – Trợ lý mua sắm đa phương thức")
 
 
 @st.cache_resource
@@ -68,16 +92,28 @@ def _chroma_dir() -> str:
 
 
 @st.cache_resource
+def load_gateway():
+    """Một LLMGateway chung cho hỏi đáp và trò chuyện: chung giới hạn lượt gọi và cache.
+    Câu đã hỏi lấy lại từ cache trên đĩa nên không tốn thêm quota."""
+    from msa.llm_gateway import LLMGateway
+    from msa.paths import runtime_dir
+    return LLMGateway(
+        mock=os.environ.get("MSA_LLM_MOCK") == "1" or not os.environ.get("GEMINI_API_KEY"),
+        timeout=20, max_retries=1, backoff_max=5,
+        cache_path=str(runtime_dir() / "cache" / "llm_cache_app.sqlite"),
+        log_path=str(runtime_dir() / "logs" / "llm_calls.jsonl"))
+
+
+@st.cache_resource
 def load_qa(_catalog):
     """Chỉ gọi khi người dùng bấm Hỏi lần đầu (hoặc luồng prewarm nền) — mở trang không chờ Chroma."""
-    from msa.llm_gateway import LLMGateway
     from msa.rag.chroma_store import ChromaReviewQA, ChromaReviewStore, ChromaUnavailable
     try:
         store = ChromaReviewStore(persist_dir=_chroma_dir())
         _expected = sum(1 for revs in _catalog.reviews for r in (revs or []) if r.get("kind") != "reference_same_category")
         if store.count() < _expected:
             store.ingest_products(_catalog.to_dict("records"))
-        gateway = LLMGateway(mock=os.environ.get("MSA_LLM_MOCK") == "1" or not os.environ.get("GEMINI_API_KEY"))
+        gateway = load_gateway()
         # Đánh giá người dùng vừa viết đọc tươi từ SQLite mỗi câu hỏi (v9):
         # hỏi đáp cập nhật ngay, ẩn đánh giá cũng có hiệu lực ngay.
         return (ChromaReviewQA(store, gateway=gateway,
@@ -136,33 +172,34 @@ if st.query_params.get("ui") != "tabs":
     st.session_state["chat_owner_id"] = _owner_q
     if "chat_history" not in st.session_state:
         _open_conversation(st.query_params.get("chat"))
-    st.sidebar.header("Lịch sử trò chuyện")
-    if st.sidebar.button("＋ Cuộc trò chuyện mới", key="chat_new", width="stretch"):
+    st.sidebar.html(ui_theme.BRAND)
+    if st.sidebar.button("Cuộc trò chuyện mới", key="chat_new", width="stretch",
+                         type="primary", icon=":material/add:"):
         _open_conversation(None)
         st.rerun()
     _convs = _history_store().list_conversations(_owner_q)
     if not _convs:
-        st.sidebar.caption("Chưa có cuộc trò chuyện nào được lưu. Nhắn câu đầu "
-                           "tiên, lịch sử sẽ tự lưu tại đây để mở lại sau.")
+        st.sidebar.caption("Nhắn câu đầu tiên, cuộc trò chuyện sẽ được lưu ở đây.")
     for _conv in _convs:
         _active = _conv["id"] == st.session_state.get("chat_conversation_id")
         _c_open, _c_del = st.sidebar.columns([5, 1])
-        _label = ("● " if _active else "") + (_conv["title"] or "Cuộc trò chuyện")
+        _label = _conv["title"] or "Cuộc trò chuyện"
         if _c_open.button(_label, key=f"chat_open_{_conv['id']}", width="stretch",
+                          type="secondary" if _active else "tertiary",
                           help=f"{_conv['n_messages'] // 2} lượt hỏi–đáp"):
             _open_conversation(_conv["id"])
             st.rerun()
-        if _c_del.button("🗑", key=f"chat_del_{_conv['id']}", help="Xóa cuộc trò chuyện này"):
+        if _c_del.button("", key=f"chat_del_{_conv['id']}", type="tertiary",
+                         icon=":material/delete:", help="Xóa cuộc trò chuyện này"):
             _history_store().delete_conversation(_owner_q, _conv["id"])
             if _active:
                 _open_conversation(None)
             st.rerun()
-    st.sidebar.caption("Lịch sử lưu trên máy chạy demo theo mã khách trong địa "
-                       "chỉ trang này; đổi trình duyệt/thiết bị mà không dùng "
-                       "địa chỉ này thì không thấy lịch sử cũ.")
 
 catalog, catalog_note = load_catalog()
 _status = st.sidebar.expander("Trạng thái hệ thống", expanded=False)
+_status.caption("Lịch sử lưu trên máy chạy demo theo mã khách trong địa chỉ trang; "
+                "đổi trình duyệt mà không dùng địa chỉ này thì không thấy lịch sử cũ.")
 _status.write(catalog_note)
 if catalog is None:
     st.error("Chưa có dữ liệu sản phẩm. " + catalog_note)
@@ -377,7 +414,8 @@ def _image_map(_catalog):
 image_by_id = _image_map(catalog)
 n_with_image = sum(1 for v in image_by_id.values() if v)
 _status.write(f"Ảnh sản phẩm: {n_with_image}/{len(catalog)} có ảnh "
-                 "(FPI bản nét 480 px local, ViMRHP 480 px qua CDN Shopee)")
+                 f"(FPI: {len(_hires_image_names())} ảnh nét 480 px, còn lại 60×80 px; "
+                 "ViMRHP qua CDN Shopee)")
 
 
 def _thumb_source(src):
@@ -416,30 +454,22 @@ def product_card(container, pid, title=None, lines=(), key_scope="card"):
             # mới tải bản lớn 480 px (trước đây expander vẫn gửi cả hai bản
             # xuống trình duyệt mỗi lượt vẽ lại lịch sử chat).
             _lowres = "fpi_images" in str(src) and "fpi_images_hires" not in str(src)
-            st.image(src if _lowres else _thumb_source(src), width=90 if _lowres else 150)
-            if _lowres:
-                st.caption("Ảnh gốc nhỏ 60×80 px")
-            else:
+            st.html(ui_theme.picture(src if _lowres else _thumb_source(src),
+                                     title or titles.get(pid, pid), small=_lowres))
+            if not _lowres:
                 _big_key = f"big_img_{key_scope}_{pid}"
                 if st.session_state.get(_big_key):
                     st.image(src, width=480)
                     if st.button("Thu nhỏ ảnh", key=f"big_off_{key_scope}_{pid}"):
                         st.session_state[_big_key] = False
                         st.rerun()
-                elif st.button("Xem ảnh lớn", key=f"big_on_{key_scope}_{pid}"):
+                elif st.button("Xem ảnh lớn", key=f"big_on_{key_scope}_{pid}",
+                               type="tertiary", icon=":material/zoom_in:"):
                     st.session_state[_big_key] = True
                     st.rerun()
         else:
-            st.markdown(
-                "<div style='width:150px;height:150px;display:flex;align-items:center;"
-                "justify-content:center;background:#f0f2f6;border:2px dashed #b0b6c1;"
-                "border-radius:8px;color:#6b7280;font-size:15px'>Chưa có ảnh</div>",
-                unsafe_allow_html=True)
-        st.markdown(f"**{title or titles.get(pid, pid)}**")
-        st.caption(f"Mã: {pid}")
-        for line in lines:
-            if line:
-                st.caption(line)
+            st.html(ui_theme.picture(None))
+        st.html(ui_theme.facts(title or titles.get(pid, pid), [*lines, f"Mã: {pid}"]))
 
 
 # --- Xem đánh giá (v8) -------------------------------------------------------
@@ -545,7 +575,7 @@ def _review_button(container, pid, panel_key, slot):
             st.session_state[f"review_mode_{panel_key}"] = "view"
             st.session_state[f"review_shown_{panel_key}_{pid}"] = 5
         if st.button("Viết đánh giá", key=f"write_btn_{panel_key}_{slot}_{pid}",
-                     width="stretch"):
+                     width="stretch", type="tertiary", icon=":material/edit:"):
             st.session_state[f"review_panel_{panel_key}"] = pid
             st.session_state[f"review_mode_{panel_key}"] = "write"
             st.session_state[f"review_shown_{panel_key}_{pid}"] = 5
@@ -687,21 +717,16 @@ def render_cards(items, score_label="Điểm", key_prefix="cards"):
         for slot, (col, item) in enumerate(zip(cols, items[start:start + 3]), start):
             lines = []
             if item.get("score") is not None:
-                lines.append(f"{score_label}: {item['score']}")
+                lines.append(f"{score_label}: {float(item['score']):.2f}".replace(".", ","))
             if item.get("colors"):
                 lines.append("Màu: " + ", ".join(item["colors"]))
             pid_ = item["product_id"]
-            _parts = []
-            if own_count.get(pid_, 0):
-                _parts.append(f"{own_count[pid_]} đánh giá thật")
-            if user_count.get(pid_, 0):
-                _parts.append(f"{user_count[pid_]} đánh giá người dùng viết")
-            if ref_count.get(pid_, 0) and not own_count.get(pid_, 0):
-                _parts.append(f"{ref_count[pid_]} đánh giá tham chiếu cùng loại")
-            lines.append(" · ".join(_parts) if _parts else "Chưa có đánh giá")
-            product_card(col, item["product_id"], item.get("title"), lines,
+            if not (own_count.get(pid_, 0) or user_count.get(pid_, 0) or ref_count.get(pid_, 0)):
+                lines.append("Chưa có đánh giá")
+            card = col.container(border=True, key=f"pcard_{key_prefix}_{slot}")
+            product_card(card, item["product_id"], item.get("title"), lines,
                          key_scope=f"{key_prefix}_{slot}")
-            _review_button(col, item["product_id"], key_prefix, slot)
+            _review_button(card, item["product_id"], key_prefix, slot)
     _render_review_panel(key_prefix)
 
 
@@ -850,7 +875,18 @@ if st.query_params.get("ui") != "tabs":
         qa, qa_note = load_qa(catalog)
         if qa is None:
             return {"answer": qa_note, "citations": []}
-        return qa.answer(question, pid)
+        out = qa.answer(question, pid)
+        if out.get("source") in ("gemini", "cache"):
+            # Prompt đánh số [C1]; danh sách nguồn bên dưới đánh số [1].
+            out["answer"] = _re.sub(r"\[[^\[\]]*\]", lambda m: _re.sub(r"\bC(\d+)", r"\1", m.group(0)),
+                                    out["answer"])
+        return out
+
+    def _chat_converse(text):
+        """Trò chuyện chung qua Gemini, dùng prompt + hậu kiểm giá/size/tồn kho của Chiến."""
+        from msa.rag.fallback import GeminiFallback
+        r = GeminiFallback(load_gateway()).respond(text)
+        return None if r.get("error") else {"answer": r["answer"], "source": r["source"]}
 
     def _user_counts():
         return _shared_cache().get_or_compute(
@@ -886,13 +922,15 @@ if st.query_params.get("ui") != "tabs":
             relevance=lambda q: _shared_cache().get_or_compute(
                 ("relevance", " ".join(q.lower().split())),
                 lambda: load_text_searcher(catalog).relevance(q)),
-            catalog_info=lambda: _catalog_info_cached(catalog)))
+            catalog_info=lambda: _catalog_info_cached(catalog),
+            converse=None if load_gateway().mock else _chat_converse))
 
     def _render_compare(result, msg_idx):
         _panel = f"chat{msg_idx}cmp"
         _cols = st.columns(len(result["products"]))
         for _slot, (_col, _p) in enumerate(zip(_cols, result["products"])):
-            product_card(_col, _p["product_id"], _p["title"], lines=[
+            _card = _col.container(border=True, key=f"pcard_{_panel}_{_slot}")
+            product_card(_card, _p["product_id"], _p["title"], lines=[
                 " · ".join(x for x in [
                     f"{_p['n_public_reviews']} đánh giá thật" if _p.get("n_public_reviews") else "",
                     f"{_p['n_user_reviews']} đánh giá người dùng viết" if _p.get("n_user_reviews") else "",
@@ -904,7 +942,7 @@ if st.query_params.get("ui") != "tabs":
                 f"Điểm phù hợp: {_p['fit_score']}" if _p.get("fit_score") is not None else None,
                 f"Tin cậy: {_p['confidence']}",
             ], key_scope=f"chat{msg_idx}cmp_{_slot}")
-            _review_button(_col, _p["product_id"], _panel, _slot)
+            _review_button(_card, _p["product_id"], _panel, _slot)
         _render_review_panel(_panel)
         rows = []
         for p in result["products"]:
@@ -923,6 +961,9 @@ if st.query_params.get("ui") != "tabs":
 
     def _render_resp(resp, msg_idx):
         st.write(resp["answer"])
+        if resp.get("source") in ("gemini", "cache"):
+            st.caption("Gemini soạn từ các đánh giá trích dẫn bên dưới." if resp["route"] == "qa"
+                       else "Trả lời bởi Gemini, thông tin tham khảo chung.")
         for _note in resp.get("notes") or []:
             st.caption(_note)
         if resp.get("compare"):
@@ -940,14 +981,36 @@ if st.query_params.get("ui") != "tabs":
                     st.session_state["_pending_prompt"] = _opt["value"]
                     st.rerun()
 
-    st.caption("Cứ nhắn tự nhiên trong một ô chat: mô tả sản phẩm, đính kèm ảnh tìm mẫu giống, "
-               "hỏi chất lượng một sản phẩm, hoặc nhờ so sánh chọn cái tốt nhất. "
-               "Gõ không dấu cũng được. Giao diện 4 tab cũ: thêm ?ui=tabs vào địa chỉ.")
+    @st.cache_resource
+    def _rail(_catalog):
+        return ui_theme.rail_data(_catalog, image_by_id)
+
+    def _render_welcome():
+        """Màn hình mở đầu: giá treo 4 nhóm hàng (ảnh + số lượng thật) và câu gợi ý."""
+        st.html(ui_theme.HERO)
+        with st.container(key="rail"):
+            for _col, _t in zip(st.columns(4), _rail(catalog)):
+                with _col.container(key=f"tag_{_t['key']}"):
+                    _n = f"{_t['count']:,}".replace(",", ".")
+                    st.html(_t["html"] + f'<div class="msa-count">{_n} sản phẩm</div>')
+                    if st.button(_t["name"], key=f"rail_{_t['key']}", width="stretch"):
+                        st.session_state["_pending_prompt"] = _t["query"]
+                        st.rerun()
+        st.markdown("**Hoặc thử một câu**")
+        _pairs = list(enumerate(SUGGESTIONS))
+        for _row in (_pairs[:2], _pairs[2:]):
+            for _col, (_j, _opt) in zip(st.columns(2), _row):
+                if _col.button(_opt["label"], key=f"suggest_{_j}", width="stretch"):
+                    st.session_state["_pending_prompt"] = _opt["value"]
+                    st.rerun()
+
     if "chat_history" not in st.session_state:
         st.session_state["chat_history"] = []
         st.session_state["chat_session"] = {}
     for _i, _msg in enumerate(st.session_state["chat_history"]):
-        with st.chat_message(_msg["role"]):
+        with st.container(key=f"{'umsg' if _msg['role'] == 'user' else 'amsg'}_{_i}"), \
+                st.chat_message(_msg["role"], avatar=None if _msg["role"] == "user"
+                                else ":material/checkroom:"):
             if _msg.get("image"):
                 st.image(_msg["image"], width=220)
             elif _msg.get("image_thumb_b64"):
@@ -958,14 +1021,17 @@ if st.query_params.get("ui") != "tabs":
                 st.write(_msg["text"])
             else:
                 _render_resp(_msg["resp"], _i)
-    if not st.session_state["chat_history"]:
-        _cols = st.columns(len(SUGGESTIONS))
-        for _j, (_col, _opt) in enumerate(zip(_cols, SUGGESTIONS)):
-            if _col.button(_opt["label"], key=f"suggest_{_j}"):
-                st.session_state["_pending_prompt"] = _opt["value"]
-                st.rerun()
+    # Giữ chỗ để xóa ngay khi khách nhắn câu đầu, không để lại phía trên câu trả lời.
+    _welcome = st.empty()
+    if not st.session_state["chat_history"] and "_pending_prompt" not in st.session_state:
+        with _welcome.container():
+            _render_welcome()
+            st.html(ui_theme.scroll_script(None), unsafe_allow_javascript=True)
+    _scroll_to = st.session_state.pop("_scroll_to", None)
+    if _scroll_to:
+        st.html(ui_theme.scroll_script(_scroll_to), unsafe_allow_javascript=True)
 
-    _prompt = st.chat_input("Nhắn cho trợ lý MSA… (đính kèm ảnh bằng nút kẹp giấy)",
+    _prompt = st.chat_input("Mô tả món đồ, hoặc bấm + để gửi ảnh",
                             accept_file=True, file_type=["jpg", "jpeg", "png", "webp"])
     _text, _img = "", None
     if _prompt is not None:
@@ -980,13 +1046,16 @@ if st.query_params.get("ui") != "tabs":
     elif _pending:
         _text = _pending
     if _text or _img:
+        _welcome.empty()
+        _n_msg = len(st.session_state["chat_history"])
         st.session_state["chat_history"].append(
             {"role": "user", "text": _text or "(gửi ảnh)", "image": _img})
-        with st.chat_message("user"):
+        with st.container(key=f"umsg_{_n_msg}"), st.chat_message("user"):
             if _img:
                 st.image(_img, width=220)
             st.write(_text or "(gửi ảnh)")
-        with st.chat_message("assistant"):
+        with st.container(key=f"amsg_{_n_msg + 1}"), \
+                st.chat_message("assistant", avatar=":material/checkroom:"):
             _spin = ("Đang tìm sản phẩm giống ảnh (lần đầu máy nạp model, hơi lâu)…"
                      if _img else "Đang xử lý…")
             with st.spinner(_spin):
@@ -1026,6 +1095,9 @@ if st.query_params.get("ui") != "tabs":
                     image_thumb_b64=_thumb_b64)
         except Exception:  # noqa: BLE001 - lưu lịch sử lỗi không được sập chat
             pass
+        # Vẽ lại để thanh bên hiện cuộc trò chuyện vừa lưu và cuộn về đầu câu trả lời.
+        st.session_state["_scroll_to"] = f"umsg_{_n_msg}"
+        st.rerun()
     st.stop()
 
 

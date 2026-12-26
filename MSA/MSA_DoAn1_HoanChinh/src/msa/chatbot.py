@@ -46,6 +46,17 @@ _BEST_RE = re.compile(
 _PRICE_RE = re.compile(r"\bgia\b|bao nhieu (tien|dong)|duoi \d|tren \d|\d+\s*(k|nghin|trieu)\b")
 _GREET_RE = re.compile(r"^(xin )?chao\b|^hi\b|^hello|^alo\b|cam on|tam biet")
 
+# Lời khuyên thời trang chung (phối đồ, giặt giũ, mặc gì): không có trong dữ liệu
+# sản phẩm nên chuyển Gemini. Chỉ dùng khi có công cụ converse.
+_ADVICE_RE = re.compile(
+    r"\bphoi do\b|\bphoi (mau|voi)\b|\bcach (giat|ui|la|bao quan|phoi|tay)\b"
+    r"|\b(nen )?mac gi\b|\bnen mac (mau|do|kieu) (gi|nao)\b")
+
+# Trò chuyện xã giao mà NLU dễ sửa chính tả thành từ thời trang ("khoẻ" -> "khoác").
+_SMALLTALK_RE = re.compile(
+    r"\b(ban|shop|m|may) (co )?khoe khong\b|^khoe khong\b|\bke (cho \w+ )?(mot |1 )?(cau )?chuyen\b"
+    r"|\b(minh|toi|hom nay) (thay )?(buon|vui|met|chan)( qua)?$")
+
 
 @dataclass
 class ChatTools:
@@ -68,6 +79,9 @@ class ChatTools:
     # "categories": [(nhãn, số lượng), ...]} — tiêm từ giao diện theo catalog
     # đang chạy; không có thì trả lời nhóm hàng chung, không bịa số.
     catalog_info: Callable[[], dict] | None = None
+    # Trò chuyện chung/ngoài phạm vi qua Gemini: converse(text) -> {"answer", "source"}
+    # hoặc None khi Gemini lỗi/hết quota. Không tiêm thì giữ câu trả lời viết sẵn.
+    converse: Callable[[str], dict | None] | None = None
 
 
 class Chatbot:
@@ -107,11 +121,38 @@ class Chatbot:
                                 "mô tả sản phẩm muốn tìm, đính kèm ảnh để tìm mẫu giống, hỏi chất lượng "
                                 "một sản phẩm, hoặc nhờ so sánh chọn cái tốt nhất theo nhu cầu."),
                         options=SUGGESTIONS)
+            self._converse(text, resp)
+        elif self.tools.converse is not None and _SMALLTALK_RE.search(norm):
+            resp.update(route="chitchat", confidence=0.8,
+                        answer="Mình luôn sẵn sàng giúp bạn chọn đồ. Bạn đang tìm món gì?",
+                        options=SUGGESTIONS)
+            self._converse(text, resp)
+        elif self.tools.converse is not None and _ADVICE_RE.search(norm) \
+                and not _BEST_RE.search(norm):
+            resp.update(route="advice", confidence=0.8,
+                        answer=("Câu này cần lời khuyên chung, mình chưa có trong dữ liệu sản phẩm. "
+                                "Bạn mô tả món đồ muốn tìm, mình tìm trong cửa hàng nhé."),
+                        options=SUGGESTIONS[:2])
+            self._converse(text, resp)
         else:
             self._route_text(text, norm, session, resp)
 
         resp["latency_ms"] = round((time.perf_counter() - t0) * 1000, 1)
         return resp
+
+    def _converse(self, text: str, resp: dict) -> bool:
+        """Thay câu viết sẵn trong resp bằng câu trả lời Gemini; lỗi thì giữ nguyên."""
+        if self.tools.converse is None:
+            return False
+        try:
+            out = self.tools.converse(text)
+        except Exception:  # noqa: BLE001 - Gemini hỏng không được sập chat
+            out = None
+        if not out or not out.get("answer"):
+            resp["notes"].append("Gemini đang bận hoặc hết lượt nên mình trả lời theo mẫu có sẵn.")
+            return False
+        resp.update(answer=out["answer"], source=out.get("source", "gemini"), options=[])
+        return True
 
     # ------------------------------------------------------------- định tuyến
     def _route_text(self, text: str, norm: str, session: dict, resp: dict) -> None:
@@ -130,6 +171,12 @@ class Chatbot:
         analysis = analyze(text, session=session, semantic_score=semantic,
                            router_route=rr.route, router_confidence=rr.confidence)
         route = analysis.intent
+        # Router cũ thấy là trò chuyện/ngoài phạm vi mà NLU chưa đủ căn cứ:
+        # có Gemini thì để Gemini đáp, thay vì hỏi lại "chưa rõ ý bạn".
+        if (route == "clarify" or (route == "search" and not analysis.slots.filled())) \
+                and self.tools.converse is not None \
+                and rr.route in ("gemini_chitchat", "gemini_ood"):
+            route = "chitchat" if rr.route == "gemini_chitchat" else "ood"
         resp["confidence"] = analysis.confidence
         resp["nlu"] = {"intent": route, "scores": analysis.scores,
                        "slots": {k: v for k, v in analysis.slots.__dict__.items() if v},
@@ -179,6 +226,7 @@ class Chatbot:
                                 "mô tả sản phẩm muốn tìm, đính kèm ảnh để tìm mẫu giống, hỏi chất lượng "
                                 "một sản phẩm, hoặc nhờ so sánh chọn cái tốt nhất theo nhu cầu."),
                         options=SUGGESTIONS)
+            self._converse(text, resp)
         elif route == "ood":
             # Ngoài phạm vi: từ chối lịch sự, không bịa (kể cả khi Gemini mock).
             resp.update(route="ood",
@@ -186,6 +234,7 @@ class Chatbot:
                                 "tìm sản phẩm theo mô tả hoặc ảnh, hỏi chất lượng/đánh giá một sản phẩm, "
                                 "và so sánh chọn sản phẩm tốt nhất theo nhu cầu."),
                         options=SUGGESTIONS)
+            self._converse(text, resp)
         else:  # clarify: thật sự không đủ căn cứ mới hỏi lại
             session["clarify_count"] = int(session.get("clarify_count", 0)) + 1
             resp.update(route="clarify",
@@ -293,7 +342,7 @@ class Chatbot:
         out = self.tools.qa(text, pid) or {}
         resp.update(route="qa", product_id=pid,
                     answer=out.get("answer") or "Mình chưa có thông tin này trong đánh giá của sản phẩm.",
-                    citations=out.get("citations") or [])
+                    citations=out.get("citations") or [], source=out.get("source"))
         if prod.get("title"):
             resp["notes"].append(f"Đang nói về: {prod['title']} ({pid})")
         if _PRICE_RE.search(normalize(text)):

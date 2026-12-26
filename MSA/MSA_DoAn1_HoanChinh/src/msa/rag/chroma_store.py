@@ -330,7 +330,12 @@ class ChromaReviewQA:
             ctx = "\n".join(f"[C{i}] {h['text']}" for i, h in enumerate(hits, 1))
             res = self.gateway.generate(
                 "Bạn là trợ lý mua sắm. Chỉ trả lời dựa trên các đánh giá dưới đây, dẫn nguồn dạng [C1], "
-                "không thêm thông tin ngoài đánh giá. Nếu đánh giá không đủ căn cứ, nói rõ chưa đủ thông tin.\n"
+                "không thêm thông tin ngoài đánh giá. Nếu đánh giá không đủ căn cứ, nói rõ chưa đủ thông tin; "
+                "nếu chỉ có căn cứ một phần thì tóm tắt phần đó và nói rõ giới hạn. Trả lời tối đa 4 câu.\n"
+                + ("Các đánh giá này thuộc sản phẩm CÙNG LOẠI, không phải chính sản phẩm khách hỏi.\n"
+                   if reference_only else
+                   "Tất cả đánh giá này đều của đúng MỘT sản phẩm khách đang hỏi; các cách gọi như "
+                   "'cái này', 'cái đầu tiên', 'cái thứ 2' đều chỉ sản phẩm đó, không phải số thứ tự đánh giá.\n") +
                 f"ĐÁNH GIÁ:\n{ctx}\nCÂU HỎI: {question}", temperature=0)
             if res.get("source") != "fallback" and (res.get("answer") or "").strip():
                 return {"answer": disclosure + res["answer"].strip(), "citations": citations,

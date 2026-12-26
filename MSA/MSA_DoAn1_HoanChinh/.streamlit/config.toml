@@ -7,5 +7,28 @@ maxUploadSize = 5
 enableWebsocketCompression = true
 runOnSave = false
 
+[client]
+# Ẩn nút Deploy và menu dành cho người phát triển.
+toolbarMode = "minimal"
+
 [browser]
 gatherUsageStats = false
+
+# Giao diện "giá treo đồ": xanh chàm + hồng sen, chữ Phudu/Be Vietnam Pro.
+# Không có mạng thì tự lùi về phông hệ thống. Kiểu riêng: src/msa/ui_theme.py.
+[theme]
+base = "light"
+primaryColor = "#C2255C"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#EEF1FA"
+textColor = "#1B2559"
+borderColor = "#D5DBEE"
+baseRadius = "10px"
+font = "'Be Vietnam Pro':https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap, sans-serif"
+headingFont = "Phudu:https://fonts.googleapis.com/css2?family=Phudu:wght@600;700;800&display=swap, 'Be Vietnam Pro', sans-serif"
+
+[theme.sidebar]
+backgroundColor = "#1F2C6B"
+secondaryBackgroundColor = "#2C3B84"
+textColor = "#F3F5FF"
+borderColor = "#43529C"
